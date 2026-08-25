@@ -11,17 +11,23 @@ import {
   Music,
   Video,
   Sparkles,
+  KeyRound,
+  RefreshCw,
 } from 'lucide-react';
 import { formatBytes } from '../utils/formatters';
 
 interface ActiveDownloadProgressProps {
   job: ActiveJob;
   onPlayStream: (jobId: string) => void;
+  onOpenCookieManager?: () => void;
+  onRetry?: (job: ActiveJob) => void;
 }
 
 export const ActiveDownloadProgress: React.FC<ActiveDownloadProgressProps> = ({
   job,
   onPlayStream,
+  onOpenCookieManager,
+  onRetry,
 }) => {
   const [copied, setCopied] = React.useState(false);
 
@@ -39,17 +45,28 @@ export const ActiveDownloadProgress: React.FC<ActiveDownloadProgressProps> = ({
       case 'queued':
         return 'Queueing extraction pipeline...';
       case 'downloading':
-        return 'Downloading ultra-high bandwidth stream...';
+        return 'Downloading high-speed media stream...';
       case 'converting':
-        return job.format === 'mp3' ? 'Extracting audio & encoding 320k MP3...' : 'Packaging & recoding MP4 container...';
+        return job.format === 'mp3' ? 'Extracting audio & encoding MP3...' : 'Packaging & recoding MP4 container...';
       case 'completed':
         return 'Media Ready for Instant Save!';
       case 'error':
-        return 'Process error occurred';
+        return 'Download could not complete';
       default:
         return 'Processing...';
     }
   };
+
+  const isBotError =
+    job.isBotCheck ||
+    Boolean(
+      job.error &&
+        (job.error.toLowerCase().includes('bot') ||
+          job.error.toLowerCase().includes('cookie') ||
+          job.error.toLowerCase().includes('format') ||
+          job.error.toLowerCase().includes('sign in') ||
+          job.error.toLowerCase().includes('youtube'))
+    );
 
   return (
     <div className="bg-white/[0.02] border border-white/10 rounded-[24px] p-6 backdrop-blur-2xl shadow-2xl transition-all">
@@ -110,7 +127,7 @@ export const ActiveDownloadProgress: React.FC<ActiveDownloadProgressProps> = ({
               job.status === 'completed'
                 ? 'bg-emerald-500 shadow-[0_0_12px_#10b981]'
                 : job.status === 'error'
-                ? 'bg-red-500'
+                ? 'bg-red-500/80'
                 : 'bg-gradient-to-r from-[#FF4E00] to-[#FF8A00] shadow-[0_0_12px_#FF4E00]'
             }`}
             style={{ width: `${job.progress}%` }}
@@ -134,10 +151,39 @@ export const ActiveDownloadProgress: React.FC<ActiveDownloadProgressProps> = ({
         </div>
       </div>
 
-      {/* Error message */}
+      {/* Enhanced Error Handling Card */}
       {job.error && (
-        <div className="p-3.5 bg-red-500/10 border border-red-500/20 rounded-xl text-xs text-red-300 mb-4">
-          {job.error}
+        <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl text-xs text-red-200 mb-4 space-y-3">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+            <div className="flex-1 leading-relaxed">
+              <span className="font-semibold text-red-300">Notice: </span>
+              <span>{job.error}</span>
+            </div>
+          </div>
+
+          {isBotError && onOpenCookieManager && (
+            <div className="pt-2 border-t border-red-500/20 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={onOpenCookieManager}
+                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#FF4E00] to-[#FF8A00] hover:opacity-95 text-white font-bold text-xs flex items-center gap-1.5 shadow-[0_0_15px_rgba(255,78,0,0.3)] transition-all"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>Upload YouTube Cookies (Unlock)</span>
+              </button>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={() => onRetry(job)}
+                  className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Retry Download</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -188,3 +234,4 @@ export const ActiveDownloadProgress: React.FC<ActiveDownloadProgressProps> = ({
     </div>
   );
 };
+

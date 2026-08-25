@@ -1,12 +1,19 @@
 import React from 'react';
-import { Download, Sparkles, Music, Video, ShieldCheck } from 'lucide-react';
+import { KeyRound, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 interface HeaderProps {
   activeCount?: number;
   historyCount?: number;
+  hasCookies?: boolean;
+  onOpenCookieManager?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ activeCount = 0, historyCount = 0 }) => {
+export const Header: React.FC<HeaderProps> = ({
+  activeCount = 0,
+  historyCount = 0,
+  hasCookies = false,
+  onOpenCookieManager,
+}) => {
   return (
     <header className="border-b border-white/5 bg-[#030303]/60 backdrop-blur-2xl sticky top-0 z-40">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 h-20 flex items-center justify-between">
@@ -29,7 +36,7 @@ export const Header: React.FC<HeaderProps> = ({ activeCount = 0, historyCount = 
         </div>
 
         {/* Center / Right Links & Operational Status */}
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4 sm:gap-6">
           <div className="hidden md:flex items-center gap-6 text-xs font-medium text-white/50 uppercase tracking-widest">
             <span className="text-white flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-[#FF4E00]"></span>
@@ -46,6 +53,26 @@ export const Header: React.FC<HeaderProps> = ({ activeCount = 0, historyCount = 
               </span>
             )}
           </div>
+
+          {/* YouTube Cookies Modal Button */}
+          {onOpenCookieManager && (
+            <button
+              type="button"
+              onClick={onOpenCookieManager}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all ${
+                hasCookies
+                  ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/15'
+                  : 'bg-white/[0.04] text-white/70 border-white/10 hover:bg-white/[0.08] hover:text-white'
+              }`}
+              title="Configure YouTube Cookies / Bot Verification"
+            >
+              <KeyRound className="w-3.5 h-3.5 text-[#FF4E00]" />
+              <span className="hidden sm:inline">Cookies:</span>
+              <span className={hasCookies ? 'text-emerald-400 font-bold' : 'text-white/50'}>
+                {hasCookies ? 'Active' : 'Setup'}
+              </span>
+            </button>
+          )}
 
           <div className="flex items-center gap-3 pl-4 border-l border-white/10">
             <div className="flex flex-col items-end">

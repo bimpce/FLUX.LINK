@@ -6,6 +6,7 @@ import { ActiveDownloadProgress } from './components/ActiveDownloadProgress';
 import { DownloadHistory } from './components/DownloadHistory';
 import { PlatformBadges } from './components/PlatformBadges';
 import { MediaPreviewModal } from './components/MediaPreviewModal';
+import { CookieManagerModal } from './components/CookieManagerModal';
 import {
   VideoMetadata,
   ActiveJob,
@@ -19,6 +20,7 @@ import {
   Video,
   Music,
   HelpCircle,
+  KeyRound,
 } from 'lucide-react';
 
 const LOCAL_STORAGE_HISTORY_KEY = 'streamgrab_download_history_v1';
@@ -31,6 +33,27 @@ export default function App() {
 
   // Active jobs Map/Array
   const [activeJobs, setActiveJobs] = useState<ActiveJob[]>([]);
+
+  // Cookie modal state
+  const [isCookieModalOpen, setIsCookieModalOpen] = useState(false);
+  const [hasCookies, setHasCookies] = useState(false);
+
+  // Check cookie status
+  const checkCookieStatus = async () => {
+    try {
+      const res = await fetch('/api/cookies/status');
+      if (res.ok) {
+        const data = await res.json();
+        setHasCookies(Boolean(data.exists));
+      }
+    } catch (e) {
+      console.warn('Could not check cookie status:', e);
+    }
+  };
+
+  useEffect(() => {
+    checkCookieStatus();
+  }, []);
 
   // Download History
   const [history, setHistory] = useState<HistoryItem[]>(() => {
@@ -205,6 +228,33 @@ export default function App() {
     }
   };
 
+  const handleRetryJob = async (jobToRetry: ActiveJob) => {
+    try {
+      const res = await fetch('/api/download/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: jobToRetry.url,
+          format: jobToRetry.format,
+          quality: jobToRetry.quality,
+          startTime: jobToRetry.startTime,
+          endTime: jobToRetry.endTime,
+          title: jobToRetry.title,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.job) {
+        setActiveJobs((prev) => [
+          { ...data.job, thumbnail: jobToRetry.thumbnail },
+          ...prev.filter((j) => j.id !== jobToRetry.id),
+        ]);
+      }
+    } catch (err: any) {
+      console.error('Retry failed:', err);
+    }
+  };
+
   // Open Preview Modal
   const handleOpenPreviewForMetadata = () => {
     if (!currentMetadata) return;
@@ -256,6 +306,8 @@ export default function App() {
       <Header
         activeCount={activeJobs.filter((j) => j.status !== 'completed').length}
         historyCount={history.length}
+        hasCookies={hasCookies}
+        onOpenCookieManager={() => setIsCookieModalOpen(true)}
       />
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-16 relative z-10">
@@ -294,12 +346,25 @@ export default function App() {
 
         {/* Error Notification */}
         {infoError && (
-          <div className="mb-8 p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-300 text-sm flex items-start gap-3 backdrop-blur-xl animate-in fade-in">
-            <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <h4 className="font-bold text-red-200 mb-0.5">Could not process media link</h4>
-              <p className="text-xs text-red-300/85 leading-relaxed">{infoError}</p>
+          <div className="mb-8 p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-300 text-sm flex flex-col sm:flex-row items-start justify-between gap-3 backdrop-blur-xl animate-in fade-in">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+              <div>
+                <h4 className="font-bold text-red-200 mb-0.5">Could not process media link</h4>
+                <p className="text-xs text-red-300/85 leading-relaxed">{infoError}</p>
+              </div>
             </div>
+
+            {(infoError.includes('bot verification') || infoError.includes('cookie') || infoError.includes('YouTube')) && (
+              <button
+                type="button"
+                onClick={() => setIsCookieModalOpen(true)}
+                className="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#FF4E00] to-[#FF8A00] hover:opacity-95 text-white font-bold text-xs flex items-center gap-1.5 shadow-[0_0_15px_rgba(255,78,0,0.3)] transition-all"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>Upload Cookies</span>
+              </button>
+            )}
           </div>
         )}
 
@@ -331,6 +396,8 @@ export default function App() {
                   key={job.id}
                   job={job}
                   onPlayStream={handleOpenPreviewForJob}
+                  onOpenCookieManager={() => setIsCookieModalOpen(true)}
+                  onRetry={handleRetryJob}
                 />
               ))}
             </div>
@@ -367,6 +434,13 @@ export default function App() {
         downloadUrl={previewModal.downloadUrl}
         fileName={previewModal.fileName}
         format={previewModal.format}
+      />
+
+      {/* Cookie Manager Modal */}
+      <CookieManagerModal
+        isOpen={isCookieModalOpen}
+        onClose={() => setIsCookieModalOpen(false)}
+        onCookiesUpdated={checkCookieStatus}
       />
     </div>
   );

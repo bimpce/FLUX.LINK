@@ -39,6 +39,7 @@ export interface ActiveJob {
   speed: string;
   eta: string;
   error?: string;
+  isBotCheck?: boolean;
   fileName?: string;
   fileSize?: number;
   createdAt: number;
