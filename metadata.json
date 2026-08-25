@@ -1,0 +1,7 @@
+{
+  "name": "Video & Audio Downloader",
+  "description": "Download videos and audio in high quality MP4 or MP3 from video links with format selection, quality controls, and instant preview.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
